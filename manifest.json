@@ -1,0 +1,8 @@
+{
+  "name": "Receive Shield – 11 annotated pages",
+  "id": "receive-shield-split-pages",
+  "api": "1.0.0",
+  "main": "code.js",
+  "editorType": ["figma"],
+  "documentAccess": "dynamic-page"
+}

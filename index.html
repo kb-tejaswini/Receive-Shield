@@ -1,0 +1,501 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Receive Shield: Clickable UPI Prototype</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}
+:root{--ink:#14213D;--sub:#5B6475;--line:#E3E6EC;--accent:#1F5FD6;--good:#1E7F55;--warn:#8A5300;--bad:#B42318;--orange:#F26B1D;--bg:#EEF0F4}
+html,body{margin:0;height:100%}
+body{font-family:Inter,system-ui,sans-serif;color:var(--ink);background:var(--bg);-webkit-font-smoothing:antialiased}
+p{margin:0}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+.app{min-height:100%;display:flex;flex-direction:column}
+.top{display:flex;align-items:center;gap:16px;padding:14px 24px;background:#fff;border-bottom:1px solid var(--line)}
+.top .brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:16px}
+.top .brand small{font-weight:500;color:var(--sub);font-size:13px}
+.top .sp{flex:1}
+.top .restart{padding:8px 14px;border:1.5px solid var(--line);border-radius:10px;font-size:13px;font-weight:600;background:#fff}
+.top .restart:hover{border-color:var(--accent);color:var(--accent)}
+.main{flex:1;display:flex;gap:40px;justify-content:center;align-items:flex-start;padding:28px 24px 40px}
+.stage{flex:none;position:relative}
+.panel{width:400px;flex:none;display:flex;flex-direction:column;gap:16px}
+.card2{background:#fff;border:1px solid var(--line);border-radius:20px;padding:22px 24px}
+.over{color:var(--orange);font-size:12px;font-weight:700;letter-spacing:.08em}
+.ptitle{font-size:26px;font-weight:700;line-height:1.2;margin-top:6px}
+.purpose{font-size:15px;color:var(--sub);line-height:1.5;margin-top:8px}
+.try{margin-top:16px;background:#FFF4EC;border:1px solid #FBD3B5;border-radius:14px;padding:12px 14px;font-size:14px;line-height:1.5;color:#7A3410}
+.try b{color:#B24A0E}
+.ux{margin-top:14px;display:flex;flex-direction:column;gap:8px}
+.ux div{display:flex;gap:10px;font-size:14px;line-height:1.45;color:var(--ink)}
+.ux div:before{content:"";width:6px;height:6px;border-radius:50%;background:var(--accent);flex:none;margin-top:8px}
+.caps2{font-size:12px;font-weight:700;letter-spacing:.08em;color:var(--accent)}
+.jump{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:12px}
+.jump button{display:flex;gap:8px;align-items:center;text-align:left;padding:8px 10px;border-radius:10px;font-size:13px;font-weight:500;color:var(--ink);border:1px solid transparent}
+.jump button:hover{background:#F4F6FA}
+.jump button.on{background:#E8EFFC;border-color:#C9D8F6;color:var(--accent);font-weight:600}
+.jump .n{font-size:11px;font-weight:700;color:var(--sub);width:20px;flex:none}
+.jump button.on .n{color:var(--accent)}
+.jump button.wide{grid-column:1/-1}
+.state{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+.pill{font-size:12px;font-weight:600;padding:5px 10px;border-radius:999px;background:#EEF0F3;color:var(--sub)}
+.pill.on{background:#E6F4EC;color:var(--good)}.pill.risk{background:#FDECEA;color:var(--bad)}
+.note{font-size:12px;color:var(--sub);line-height:1.5}
+
+/* phone */
+.phone{position:relative;width:390px;height:844px;border-radius:44px;background:#F6F7F9;overflow:hidden;border:1px solid var(--line);box-shadow:0 0 0 10px #1B2233,0 24px 60px rgba(20,33,61,.28);display:flex;flex-direction:column;line-height:1.35;transform-origin:top left}
+.screen{position:absolute;inset:0;display:flex;flex-direction:column;animation:in .22s ease-out}
+@keyframes in{from{opacity:0;transform:translateX(14px)}to{opacity:1;transform:none}}
+.status{height:48px;flex:none;display:flex;justify-content:space-between;align-items:center;padding:0 28px 0 32px;font-size:16px;font-weight:600;position:relative;z-index:1}
+.status .r{font-size:13px}.status.dark{color:#fff}
+.header{display:flex;align-items:center;gap:8px;padding:8px 20px 12px 16px;font-size:20px;font-weight:600}
+.header button{display:flex;border-radius:8px}
+.content{flex:1;display:flex;flex-direction:column;gap:16px;padding:8px 20px 20px;min-height:0;overflow-y:auto;scrollbar-width:none}
+.content::-webkit-scrollbar{display:none}
+.content.center{align-items:center;text-align:center}
+.content.center>.card,.content.center>p{align-self:stretch}
+.actions{display:flex;gap:12px;padding:12px 20px 34px;flex:none}
+.actions.vertical{flex-direction:column;gap:10px}
+.btn{flex:1;display:flex;justify-content:center;align-items:center;padding:15px 12px;white-space:nowrap;border-radius:14px;font-size:16px;font-weight:600;line-height:1.3;transition:transform .08s,opacity .15s}
+.btn:active{transform:scale(.98)}
+.btn.primary{background:var(--accent);color:#fff}.btn.secondary{background:#fff;color:var(--ink);border:1.5px solid var(--line)}.btn.danger{background:#fff;color:var(--bad);border:1.5px solid var(--bad)}
+.btn.dangerfill{background:var(--bad);color:#fff}
+.btn[disabled]{opacity:.4;cursor:not-allowed}
+.card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:12px}
+.hrow{display:flex;align-items:center}.card.hrow{flex-direction:row}.card.center{align-items:center;text-align:center}.hrow.top{align-items:flex-start}
+.row{display:flex;align-items:center;gap:12px;padding:10px 0;width:100%;text-align:left}.row .l{flex:1;font-size:15px}.row .v{font-size:15px;font-weight:600;text-align:right}
+button.row .v{display:flex;align-items:center;gap:2px}
+.divider{height:1px;background:var(--line)}
+.chip{display:inline-flex;align-items:center;padding:6px 12px;border-radius:999px;font-size:13px;font-weight:500;white-space:nowrap}
+.badge{border-radius:50%;display:flex;align-items:center;justify-content:center;flex:none}
+.toggle{width:48px;height:28px;border-radius:14px;position:relative;flex:none;transition:background .2s}
+.toggle div{position:absolute;top:2px;width:24px;height:24px;border-radius:50%;background:#fff;transition:left .2s;box-shadow:0 1px 2px rgba(0,0,0,.15)}
+.toggle.on{background:var(--accent)}.toggle.on div{left:22px}.toggle.off{background:#D5D9E0}.toggle.off div{left:2px}
+.toggle.on.red{background:var(--bad)}
+.avatar{border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:600;flex:none}
+.appicon{width:22px;height:22px;border-radius:6px;background:var(--accent);display:flex;align-items:center;justify-content:center}
+.checkbox{width:24px;height:24px;border-radius:6px;display:flex;align-items:center;justify-content:center;flex:none;border:2px solid #B8BFCC;background:#fff}
+.checkbox.on{background:var(--accent);border-color:var(--accent)}
+.sdot{width:24px;height:24px;border-radius:50%;flex:none;display:flex;align-items:center;justify-content:center}
+.scrim{position:absolute;inset:0;background:rgba(20,33,61,.45);animation:fade .2s}
+@keyframes fade{from{opacity:0}}
+.sheet{position:absolute;left:0;right:0;bottom:0;background:#fff;border-radius:24px 24px 0 0;padding:10px 20px 34px;display:flex;flex-direction:column;gap:14px;animation:up .25s ease-out}
+@keyframes up{from{transform:translateY(40px);opacity:.4}}
+.input{border:1.5px solid var(--line);border-radius:12px;padding:14px;font-size:15px;color:var(--ink);font-family:inherit;width:100%;outline:none}
+.input:focus{border-color:var(--accent)}
+.input::placeholder{color:#9AA1AE}
+.h28{font-size:28px;font-weight:700;line-height:1.3}.h26{font-size:26px;font-weight:700;line-height:1.3}
+.s18{font-size:18px;font-weight:600}.s17{font-size:17px;font-weight:600}.s16{font-size:16px;font-weight:600}.s15{font-size:15px;font-weight:600}
+.p15{font-size:15px}.p14{font-size:14px}.p13{font-size:13px}.p12{font-size:12px}.med{font-weight:500}.sub{color:var(--sub)}
+.caps{font-size:12px;font-weight:600;color:var(--sub);text-align:left;align-self:stretch}
+.dim{opacity:.45;pointer-events:none}
+.toast{position:absolute;left:16px;right:16px;bottom:110px;background:#14213D;color:#fff;border-radius:14px;padding:12px 14px;font-size:14px;line-height:1.4;z-index:20;box-shadow:0 8px 24px rgba(0,0,0,.25);animation:up .2s ease-out}
+.tile{display:flex;flex-direction:column;align-items:center;gap:8px;font-size:12px;font-weight:500;text-align:center;flex:1}
+.tile .ti{width:52px;height:52px;border-radius:16px;background:#E8EFFC;display:flex;align-items:center;justify-content:center}
+.scen{display:flex;align-items:center;gap:12px;padding:12px 0;width:100%;text-align:left}
+.item{display:flex;align-items:center;gap:12px;padding:12px 0;width:100%;text-align:left}
+.newrow{animation:flash 1.6s ease-out}
+@keyframes flash{0%{background:#FFF3DC}100%{background:transparent}}
+/* Figma-style hotspot hint */
+.phone.hint [data-act]{outline:2px solid rgba(242,107,29,.85);outline-offset:2px;border-radius:12px;animation:hp .9s}
+@keyframes hp{from{outline-color:rgba(242,107,29,1)}to{outline-color:rgba(242,107,29,.0)}}
+@media (max-width:920px){.main{flex-direction:column;align-items:center;gap:24px}.panel{width:100%;max-width:420px}.top{padding:12px 16px}.top .brand small{display:none}}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="top">
+    <div class="brand"><svg width="22" height="22" viewBox="0 0 24 24"><path d="M12 3l7 3v5c0 4.5-3 8.3-7 10-4-1.7-7-5.5-7-10V6l7-3z" stroke="#1F5FD6" stroke-width="2" stroke-linejoin="round" fill="none"/><path d="M9 12l2 2 4-4" stroke="#1F5FD6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>Receive Shield <small>Clickable UPI prototype · sample data</small></div>
+    <div class="sp"></div>
+    <button class="restart" id="restart">Restart</button>
+  </div>
+  <div class="main">
+    <div class="stage" id="stage"><div class="phone" id="phone"></div></div>
+    <div class="panel">
+      <div class="card2" id="info"></div>
+      <div class="card2">
+        <div class="caps2">JUMP TO A SCREEN</div>
+        <div class="jump" id="jump"></div>
+        <div class="state" id="state"></div>
+      </div>
+      <p class="note">Tap anywhere on the phone that isn’t a button to highlight what you can tap. Names, amounts and IDs are sample data. Receive Shield is a concept: a reserve-then-credit flow for person-to-person UPI payments would need NPCI approval.</p>
+    </div>
+  </div>
+</div>
+<script>
+const ICONS = {"chev": "<path d=\"M15 18l-6-6 6-6\" stroke=\"C\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" fill=\"none\"/>", "shield": "<path d=\"M12 3l7 3v5c0 4.5-3 8.3-7 10-4-1.7-7-5.5-7-10V6l7-3z\" stroke=\"C\" stroke-width=\"2\" stroke-linejoin=\"round\" fill=\"none\"/><path d=\"M9 12l2 2 4-4\" stroke=\"C\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" fill=\"none\"/>", "check": "<path d=\"M5 12.5l4.5 4.5L19 7\" stroke=\"C\" stroke-width=\"2.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" fill=\"none\"/>", "alert": "<path d=\"M12 3l9.5 17h-19L12 3z\" stroke=\"C\" stroke-width=\"2\" stroke-linejoin=\"round\" fill=\"none\"/><path d=\"M12 10v4\" stroke=\"C\" stroke-width=\"2\" stroke-linecap=\"round\"/><circle cx=\"12\" cy=\"17\" r=\"1.2\" fill=\"C\"/>", "clip": "<path d=\"M21 11l-8.5 8.5a5 5 0 01-7-7L14 4a3.5 3.5 0 015 5l-8.5 8.5a2 2 0 01-3-3L15 7\" stroke=\"C\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" fill=\"none\"/>", "clock": "<circle cx=\"12\" cy=\"12\" r=\"9\" stroke=\"C\" stroke-width=\"2\" fill=\"none\"/><path d=\"M12 7v5l3 2\" stroke=\"C\" stroke-width=\"2\" stroke-linecap=\"round\" fill=\"none\"/>", "undo": "<path d=\"M9 14L4 9l5-5\" stroke=\"C\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" fill=\"none\"/><path d=\"M4 9h10a6 6 0 010 12h-3\" stroke=\"C\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" fill=\"none\"/>", "chevr": "<path d=\"M9 6l6 6-6 6\" stroke=\"C\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" fill=\"none\"/>", "home": "<path d=\"M3 11l9-7 9 7v9a1 1 0 01-1 1h-5v-6h-6v6H4a1 1 0 01-1-1z\" stroke=\"C\" stroke-width=\"2\" stroke-linejoin=\"round\" fill=\"none\"/>", "scan": "<path d=\"M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4\" stroke=\"C\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" fill=\"none\"/><path d=\"M7 12h10\" stroke=\"C\" stroke-width=\"2\" stroke-linecap=\"round\"/>", "gear": "<circle cx=\"12\" cy=\"12\" r=\"3.5\" stroke=\"C\" stroke-width=\"2\" fill=\"none\"/><path d=\"M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1\" stroke=\"C\" stroke-width=\"2\" stroke-linecap=\"round\"/>", "doc": "<path d=\"M7 3h7l5 5v13H7z\" stroke=\"C\" stroke-width=\"2\" stroke-linejoin=\"round\" fill=\"none\"/><path d=\"M14 3v5h5M10 13h6M10 17h6\" stroke=\"C\" stroke-width=\"2\" stroke-linecap=\"round\" fill=\"none\"/>"};
+const COL = {ink:'#14213D',sub:'#5B6475',accent:'#1F5FD6',good:'#1E7F55',warn:'#8A5300',bad:'#B42318',white:'#FFFFFF'};
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ic = (n, s, c) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" style="flex:none">${ICONS[n].replaceAll('"C"', '"' + (COL[c] || c) + '"')}</svg>`;
+const status = (dark) => `<div class="status${dark ? ' dark' : ''}"><span>9:41</span><span class="r">5G&nbsp;&nbsp;100%</span></div>`;
+const header = (t, back) => `<div class="header"><button data-act="${back}" aria-label="Back">${ic('chev', 24, 'ink')}</button><span>${esc(t)}</span></div>`;
+const row = (l, v, vc = 'ink', act = '') => act
+  ? `<button class="row" data-act="${act}"><span class="l">${esc(l)}</span><span class="v" style="color:${COL[vc]}">${esc(v)}${ic('chevr', 16, vc)}</span></button>`
+  : `<div class="row"><span class="l" style="color:var(--sub)">${esc(l)}</span><span class="v" style="color:${COL[vc]}">${esc(v)}</span></div>`;
+const rowsInk = items => items.map(i => i[3] ? row(...i) : `<div class="row"><span class="l">${esc(i[0])}</span><span class="v" style="color:${COL[i[2] || 'ink']}">${esc(i[1])}</span></div>`).join('<div class="divider"></div>');
+const rows = items => items.map(i => row(i[0], i[1], i[2] || 'ink')).join('<div class="divider"></div>');
+const chip = (t, fg, bg, border) => `<span class="chip" style="color:${fg};background:${bg};${border ? 'border:1px solid ' + border : ''}">${esc(t)}</span>`;
+const btn = (t, kind, act, dis) => `<button class="btn ${kind}" data-act="${act}"${dis ? ' disabled' : ''}>${esc(t)}</button>`;
+const badge = (n, s, c, bg) => `<div class="badge" style="width:${s}px;height:${s}px;background:${bg}">${ic(n, Math.round(s * .48), c)}</div>`;
+const toggle = (on, act, red) => `<button class="toggle ${on ? 'on' : 'off'}${red ? ' red' : ''}" data-act="${act}" role="switch" aria-checked="${on}"><div></div></button>`;
+const avatar = (t, bg, fg, s = 48) => `<div class="avatar" style="width:${s}px;height:${s}px;background:${bg};color:${fg};font-size:${s < 48 ? 15 : 16}px">${esc(t)}</div>`;
+const inr = n => '₹' + n.toLocaleString('en-IN');
+const mmss = ms => { ms = Math.max(0, ms); const s = Math.floor(ms / 1000); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
+
+const PAYERS = {
+  rahul: {id:'rahul', name:'Rahul Kumar', ini:'RK', bank:'HDFC Bank', upi:'rahul.k@upi', amount:4500},
+  anita: {id:'anita', name:'Anita M.', ini:'AM', bank:'SBI', upi:'anita.m@upi', amount:2800},
+};
+const THRESH = [1000, 2000, 5000];
+const TIMEOUT = [15, 30, 60];
+
+let S;
+function fresh() {
+  return {
+    screen: 'onboard', shield: false, auto: false, ack: false,
+    threshold: 2000, timeout: 30, contactsAuto: true, qrAuto: true, highRisk: true,
+    payer: PAYERS.rahul, deadline: Date.now() + 28 * 60000 + 41000, purpose: '', attach: false, lastAction: null,
+    qrPre: true, qrPays: [{name:'Vikram S.', ok:true}, {name:'Neha P.', ok:true}],
+    payerCancelled: false, payerDeadline: Date.now() + 28 * 60000, hold: 'open',
+    filter: 'All', toast: null,
+    today: [
+      {id:'anita', ini:'AM', abg:'#FFF3DC', afg:'#8A5300', name:'Anita M.', sub:'First-time payer · waiting for your OK', amt:2800, st:'Waiting'},
+      {id:'unk', ini:'?', abg:'#FDECEA', afg:'#B42318', name:'Unknown payer', sub:'Returned · flagged high-risk', amt:12000, st:'Returned'},
+      {id:'vik', ini:'VS', abg:'#EEF0F3', afg:'#5B6475', name:'Vikram S.', sub:'Shop QR · auto-accepted', amt:350, st:'Accepted'},
+    ],
+    yesterday: [{id:'neha', ini:'NP', abg:'#EEF0F3', afg:'#5B6475', name:'Neha P.', sub:'Contact · auto-accepted', amt:1200, st:'Accepted'}],
+    fresh: null,
+  };
+}
+S = fresh();
+
+const STC = {Waiting:['#8A5300', '#FFF3DC'], Accepted:['#1E7F55', '#E6F4EC'], Returned:['#B42318', '#FDECEA'], 'Auto-deposited':['#8A5300', '#FFF3DC']};
+
+/* ---------- screens ---------- */
+const SCREENS = {};
+
+SCREENS.home = () => {
+  const stLabel = S.auto ? chip('Auto-deposit on · at your own risk', '#B42318', '#FDECEA') : S.shield ? chip('Receive Shield on', '#1E7F55', '#E6F4EC') : chip('Receive Shield off', '#5B6475', '#EEF0F3');
+  const tile = (i, t, a) => `<button class="tile" data-act="${a}"><div class="ti">${ic(i, 24, 'accent')}</div>${t}</button>`;
+  const scen = (i, t, s, a) => `<button class="scen" data-act="${a}">${badge(i, 40, 'accent', '#E8EFFC')}<div style="flex:1"><div class="s15">${t}</div><div class="p13 sub">${s}</div></div>${ic('chevr', 18, 'sub')}</button>`;
+  return `${status()}<div class="content" style="gap:16px">
+  <div class="hrow" style="gap:12px;padding-top:4px">${avatar('PS', '#1F5FD6', '#fff', 40)}<div style="flex:1"><div class="p13 sub">Hello</div><div class="s17">Priya Sharma</div></div>${ic('scan', 24, 'ink')}</div>
+  <div class="card" style="background:#14213D;border:none;color:#fff;gap:8px"><div class="p13" style="color:#C9D1E0">Savings account · HDFC ••4821</div><div style="font-size:30px;font-weight:700">₹48,250.00</div><button data-act="go:settings" style="align-self:flex-start">${stLabel}</button></div>
+  <div class="hrow" style="gap:8px">${tile('shield', 'Receive<br>Shield', 'go:settings')}${tile('scan', 'Shop<br>QR', 'go:qr')}${tile('doc', 'Shield<br>activity', 'go:activity')}${tile('gear', 'Turn on<br>guide', 'go:onboard')}</div>
+  <div class="caps">TRY A SCENARIO</div>
+  <div class="card" style="gap:0;padding:4px 16px">
+   ${scen('alert', 'A stranger pays you ₹4,500', 'Rahul Kumar has never paid you before', 'scenario')}<div class="divider"></div>
+   ${scen('clock', 'See what the payer sees', 'Paying someone who uses Receive Shield', 'go:payer')}<div class="divider"></div>
+   ${scen('undo', 'Your bank puts a hold', 'Get step-by-step help', 'go:hold')}
+  </div></div>`;
+};
+
+SCREENS.onboard = () => `${status()}<div class="content center" style="padding-top:56px;gap:14px">
+${badge('shield', 104, 'accent', '#E8EFFC')}<div style="height:4px"></div>
+<div class="h28">Meet Receive Shield</div>
+<p class="p15 sub">Choose which payments land in your account. Money from strangers waits for your OK, so fraud money never touches your balance.</p>
+<div class="card" style="gap:14px;padding:18px 16px;text-align:left">
+${['Accept or return payments from new payers', 'Keep a good-faith record of every sale', 'Step-by-step help if your account is ever put on hold'].map(t => `<div class="hrow" style="gap:12px">${badge('check', 26, 'good', '#E6F4EC')}<span class="p15 med">${t}</span></div>`).join('')}
+</div>
+<p class="p13 sub">Contacts and people who have paid you before still pay you instantly.</p>
+</div><div class="actions">${btn('Not now', 'secondary', 'notnow')}${btn('Turn on', 'primary', 'turnon')}</div>`;
+
+SCREENS.settings = () => {
+  const off = !S.shield || S.auto;
+  return `${status()}${header('Receive Shield', 'go:home')}<div class="content">
+<div class="card" style="background:#E8EFFC;border:none"><div class="hrow" style="gap:10px">${ic('shield', 28, 'accent')}<span class="s18">Decide before money lands</span></div>
+<p class="p14 sub">Payments from people you don’t know wait for your OK. Money you return never enters your account, so it can’t get it frozen.</p></div>
+<div class="card hrow" style="padding:14px 16px"><span class="s16" style="flex:1">Receive Shield is ${S.shield ? 'on' : 'off'}</span>${toggle(S.shield, 'shield')}</div>
+<div class="caps">RULES <span style="font-weight:500">· tap a value to change it</span></div>
+<div class="card${off ? ' dim' : ''}" style="gap:0">${[
+  ['Contacts and past payers', S.contactsAuto ? 'Auto-accept' : 'Ask me', 'accent', 'cyc:contacts'],
+  ['Ask me for first-time payers above', inr(S.threshold), 'accent', 'cyc:thresh'],
+  [`If I don’t respond in ${S.timeout} min`, 'Return', 'accent', 'cyc:timeout'],
+  ['Payers flagged high-risk', S.highRisk ? 'Auto-return' : 'Ask me', 'bad', 'cyc:risk'],
+  ['My shop QR with a fixed amount', S.qrAuto ? 'Auto-accept' : 'Ask me', 'accent', 'cyc:qr'],
+].map(r => row(...r)).join('<div class="divider"></div>')}</div>
+<div class="caps">DEPOSIT</div>
+<div class="card hrow" style="padding:14px 16px;gap:12px"><div style="flex:1"><div class="s15">Auto-deposit all payments</div><div class="p13" style="color:#B42318">${S.auto ? 'On. Every payment lands without a check.' : 'Skips Receive Shield checks. At your own risk.'}</div></div>${toggle(S.auto, 'auto', true)}</div>
+</div>`;
+};
+
+SCREENS.autorisk = () => `${status()}${header('Auto-deposit', 'go:settings')}<div class="content" style="gap:14px;padding-bottom:12px">
+${badge('alert', 72, 'warn', '#FFF3DC')}
+<div class="h26">Turn on auto-deposit?</div>
+<p class="p15 sub">Every payment will go straight into your account, including payments from people you don’t know. Receive Shield won’t ask you first.</p>
+<div class="card"><div class="caps">WHAT CHANGES</div>
+<div class="hrow top" style="gap:10px">${ic('alert', 20, 'bad')}<span class="p14">You can’t return a suspicious payment before it lands.</span></div>
+<div class="hrow top" style="gap:10px">${ic('alert', 20, 'bad')}<span class="p14">If a payer’s money is linked to fraud, your bank may put a hold on your account.</span></div>
+<div class="hrow top" style="gap:10px">${ic('check', 20, 'good')}<span class="p14">Good-faith records are still saved for every payment.</span></div></div>
+<button class="hrow" data-act="ack" style="gap:12px;padding:14px 16px;border-radius:14px;background:#E8EFFC;text-align:left"><div class="checkbox${S.ack ? ' on' : ''}">${S.ack ? ic('check', 16, 'white') : ''}</div><span class="p15 med">I understand and accept this risk</span></button>
+<p class="p13 sub">You can turn it off anytime in Settings.</p></div>
+<div class="actions vertical" style="padding-top:8px">${btn('Keep Receive Shield on', 'primary', 'keepon')}${btn('Turn on auto-deposit', 'danger', 'autoon', !S.ack)}</div>`;
+
+function incomingMode() {
+  if (!S.shield || S.auto) return 'auto';
+  if (S.payer.amount < S.threshold) return 'below';
+  return 'held';
+}
+SCREENS.notify = () => {
+  const p = S.payer, mode = incomingMode();
+  let body;
+  if (mode === 'held') {
+    body = `<div class="s16">${inr(p.amount)} is waiting for your OK</div>
+    <div class="p14">${esc(p.name)} is paying you for the first time. Accept or return within <span data-tick="deadline">${mmss(S.deadline - Date.now())}</span>.</div>
+    <div class="hrow" style="gap:8px">${btn('Return', 'secondary', 'return')}${btn('Review', 'primary', 'go:review')}</div>`;
+  } else {
+    const why = mode === 'below' ? `It’s below your ${inr(S.threshold)} limit, so it landed instantly.` : S.auto ? 'Auto-deposit is on, so it landed without a check.' : 'Receive Shield is off, so it landed without a check.';
+    body = `<div class="s16">${inr(p.amount)} received from ${esc(p.name)}</div>
+    <div class="p14">${why}</div>
+    <div class="hrow" style="gap:8px">${btn('Open', 'primary', 'landed')}</div>`;
+  }
+  return `<div style="position:absolute;inset:0;background:#18202F"></div>${status(true)}<div class="content center" style="padding-top:40px;gap:6px;position:relative">
+<div style="font-size:76px;font-weight:600;color:#fff;line-height:1.2">9:41</div><div style="font-size:17px;font-weight:500;color:#C9D1E0">Tuesday, 17 November</div>
+<div style="height:250px"></div>
+<div class="card" style="background:rgba(255,255,255,.94);border:none;border-radius:22px;gap:8px;text-align:left;animation:up .4s ease-out">
+<div class="hrow" style="gap:8px"><div class="appicon">${ic('shield', 14, 'white')}</div><span class="p13 med sub">UPI · ${mode === 'held' ? 'Receive Shield' : 'Payments'} · now</span></div>
+${body}</div></div>`;
+};
+
+SCREENS.review = () => {
+  const p = S.payer;
+  return `${status()}<div style="position:absolute;left:20px;top:64px;font-size:24px;font-weight:600">Home</div>
+${[0, 1, 2].map(i => `<div style="position:absolute;left:20px;top:${112 + i * 112}px;width:350px;height:96px;border-radius:16px;background:#fff"></div>`).join('')}
+<div class="scrim" data-act="go:home" style="cursor:pointer"></div>
+<div class="sheet"><div style="display:flex;justify-content:center"><div style="width:40px;height:5px;border-radius:3px;background:#E3E6EC"></div></div>
+<div class="p14 med sub">Incoming payment</div>
+<div style="font-size:40px;font-weight:700;line-height:1.2">${inr(p.amount)}</div>
+<div class="hrow" style="gap:12px">${avatar(p.ini, '#E8EFFC', '#1F5FD6')}<div><div class="s17">${esc(p.name)}</div><div class="p13 sub">Bank-verified name · ${esc(p.bank)}</div><div class="p13 sub">${esc(p.upi)}</div></div></div>
+<div class="hrow" style="gap:8px">${chip('First time paying you', '#8A5300', '#FFF3DC')}${chip('Not in your contacts', '#5B6475', '#EEF0F3')}</div>
+<label class="p13 med sub" for="purpose">What is this for? (saved to your record)</label>
+<input class="input" id="purpose" placeholder="e.g. iPhone 12 sold on OLX" value="${esc(S.purpose)}" maxlength="60" autocomplete="off">
+<button class="hrow" data-act="attach" style="gap:8px">${ic(S.attach ? 'check' : 'clip', 18, S.attach ? 'good' : 'accent')}<span class="p15 med" style="color:${S.attach ? '#1E7F55' : '#1F5FD6'}">${S.attach ? 'listing.jpg attached · tap to remove' : 'Attach invoice or photo'}</span></button>
+<div class="hrow" style="gap:8px;padding:10px 12px;border-radius:10px;background:#EEF0F3">${ic('clock', 16, 'sub')}<span class="p13 sub">Returns automatically in <b data-tick="deadline">${mmss(S.deadline - Date.now())}</b> if you don’t respond</span></div>
+<div class="hrow" style="gap:12px">${btn('Return', 'danger', 'return')}${btn('Accept ' + inr(p.amount), 'primary', 'accept')}</div>
+</div>`;
+};
+
+SCREENS.accepted = () => {
+  const p = S.payer;
+  return `${status()}<div class="content center" style="padding-top:48px;gap:12px">
+${badge('check', 76, 'good', '#E6F4EC')}
+<div class="h28">${inr(p.amount)} received</div><div class="p14 sub">From ${esc(p.name)} · 17 Nov 2026, 9:43 PM</div><div style="height:12px"></div>
+<div class="card" style="gap:0;text-align:left"><div class="hrow" style="gap:8px;padding-bottom:8px">${ic('shield', 20, 'accent')}<span class="s16">Good-faith record saved</span></div>
+${rows([['Purpose', S.purpose || 'Not added'], ['Attachment', S.attach ? 'listing.jpg' : 'None'], ['Accepted by', 'You, 9:43 PM'], ['UPI reference', '4312 8890 1123']])}</div>
+<p class="p13 sub" style="text-align:left">If police or your bank ever ask about this payment, share this record to show you received it in good faith.</p>
+</div><div class="actions">${btn('Download record', 'secondary', 'toast:Record saved as a PDF (demo).')}${btn('Done', 'primary', 'go:activity')}</div>`;
+};
+
+SCREENS.returned = () => {
+  const p = S.payer;
+  return `${status()}<div class="content center" style="padding-top:48px;gap:12px">
+${badge('undo', 76, 'ink', '#E9ECF1')}
+<div class="h28">${inr(p.amount)} sent back</div><div class="p15 sub">It never entered your account.</div><div style="height:12px"></div>
+<div class="card" style="gap:0;text-align:left">${rows([['Returned to', p.name], ['Your reason', 'I don’t know this payer'], ['Returned at', '9:44 PM'], ['Status', 'Released to payer', 'good']])}</div>
+<p class="p13 sub" style="text-align:left">${esc(p.name.split(' ')[0])} sees that you didn’t accept. If you think this was a scam attempt, report the payer.</p>
+</div><div class="actions">${btn('Report payer', 'secondary', 'toast:Payer reported to your bank and the 1930 cyber-fraud helpline (demo).')}${btn('Done', 'primary', 'go:activity')}</div>`;
+};
+
+function step(state, title, sub) {
+  let dot;
+  if (state === 'done') dot = `<div class="sdot" style="background:#1E7F55">${ic('check', 14, 'white')}</div>`;
+  else if (state === 'now') dot = '<div class="sdot" style="background:#E8EFFC;border:2px solid #1F5FD6"></div>';
+  else dot = '<div class="sdot" style="border:2px solid #E3E6EC"></div>';
+  return `<div class="hrow top" style="gap:12px">${dot}<div><div class="s15">${title}</div><div class="p13 sub">${sub}</div></div></div>`;
+}
+SCREENS.payer = () => {
+  const c = S.payerCancelled;
+  return `${status()}${header('Payment status', 'go:home')}<div class="content">
+<div class="hrow" style="gap:8px;padding:8px 12px;border-radius:10px;background:#FFF4EC;color:#B24A0E"><span class="p13 med">You are now seeing the payer’s phone</span></div>
+<div class="card"><div class="hrow" style="gap:12px">${avatar('PS', '#E8EFFC', '#1F5FD6')}<div><div class="s17">Paying Priya Sharma</div><div class="p13 sub">priya.s@upi</div></div></div>
+<div style="font-size:36px;font-weight:700;line-height:1.2">₹4,500</div><div>${c ? chip('Cancelled · hold released', '#5B6475', '#EEF0F3') : chip('Waiting for Priya to accept · ', '#8A5300', '#FFF3DC').replace('</span>', `<span data-tick="payer" style="margin-left:2px">${mmss(S.payerDeadline - Date.now())}</span>&nbsp;left</span>`)}</div></div>
+<div class="card" style="gap:14px">${c
+  ? step('done', 'Money reserved in your account', 'The hold was placed but nothing was debited.') + step('done', 'You cancelled the payment', 'The hold on ₹4,500 has been released.')
+  : step('done', 'Money reserved in your account', 'Not debited yet. You still see it in your balance as on hold.') + step('now', 'Priya accepts', 'Only then is the money debited and sent.') + step('next', 'Not accepted within 30 minutes?', 'The hold is released automatically. Nothing is debited.')}</div>
+<p class="p13 sub">Priya turned on Receive Shield, so payments from new payers wait for her OK.</p>
+</div><div class="actions">${c ? btn('Back to home', 'primary', 'go:home') : btn('Cancel payment', 'secondary', 'paycancel') + btn('OK', 'primary', 'go:home')}</div>`;
+};
+
+function qrSvg() {
+  let cells = '';
+  for (let i = 0; i < 20; i++) for (let j = 0; j < 20; j++) {
+    if ((i < 7 && j < 7) || (i < 7 && j > 12) || (i > 12 && j < 7)) continue;
+    if ((i * 7 + j * 13 + i * j) % 3 === 0) cells += `<rect x="${j * 10}" y="${i * 10}" width="10" height="10" fill="#14213D"/>`;
+  }
+  for (const [fx, fy] of [[0, 0], [130, 0], [0, 130]]) cells += `<rect x="${fx + 5}" y="${fy + 5}" width="60" height="60" fill="none" stroke="#14213D" stroke-width="10"/><rect x="${fx + 20}" y="${fy + 20}" width="30" height="30" fill="#14213D"/>`;
+  return `<svg width="180" height="180" viewBox="0 0 200 200"><rect width="200" height="200" fill="#fff"/>${cells}</svg>`;
+}
+const QR = qrSvg();
+SCREENS.qr = () => `${status()}${header('Shop QR', 'go:home')}<div class="content">
+<div class="card center" style="padding:18px 16px;gap:10px"><div class="s16">Asha Tea Stall</div><div style="font-size:26px;font-weight:700;line-height:1.3">Collect ₹350</div>
+<button data-act="qrpay" title="Simulate a customer scanning">${QR}</button>
+${S.qrPre ? chip('Pre-approved · no extra step at the counter', '#1E7F55', '#E6F4EC') : chip('Not pre-approved · new payers will wait', '#8A5300', '#FFF3DC')}
+<span class="p12 sub">Tap the QR to simulate a customer paying</span></div>
+<div class="card hrow" style="padding:14px 16px;gap:12px"><div style="flex:1"><div class="s15">Pre-approve this QR</div><div class="p13 sub">You set the amount, so the payer can’t be a stranger sending money blind.</div></div>${toggle(S.qrPre, 'qrpre')}</div>
+<div class="card" style="gap:0">${S.qrPays.map((q, k) => `<div class="row${k === 0 && S.fresh === 'qr' ? ' newrow' : ''}"><span class="l" style="color:var(--sub)">₹350 from ${esc(q.name)}</span><span class="v" style="color:${q.ok ? COL.good : COL.warn}">${q.ok ? 'Auto-accepted' : 'Waiting for your OK'}</span></div>`).join('<div class="divider"></div>')}</div>
+</div><div class="actions">${btn('Share QR', 'secondary', 'toast:QR shared (demo).')}${btn('Done', 'primary', 'go:home')}</div>`;
+
+function itemHtml(it) {
+  const [fg, bg] = STC[it.st];
+  const act = it.st === 'Waiting' ? ` data-act="reviewitem:${it.id}"` : '';
+  const tag = act ? 'button' : 'div';
+  return `<${tag} class="item${S.fresh === it.id ? ' newrow' : ''}"${act}>${avatar(it.ini, it.abg, it.afg, 40)}<div style="flex:1"><div class="s15">${esc(it.name)}</div><div class="p13 sub">${esc(it.sub)}</div></div><div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px"><div class="s15">${inr(it.amt)}</div>${chip(it.st, fg, bg)}</div></${tag}>`;
+}
+SCREENS.activity = () => {
+  const f = S.filter;
+  const keep = it => f === 'All' || it.st === f || (f === 'Accepted' && it.st === 'Auto-deposited');
+  const t = S.today.filter(keep), y = S.yesterday.filter(keep);
+  const fchip = n => `<button data-act="filter:${n}">${n === f ? chip(n, '#fff', '#1F5FD6') : chip(n, '#14213D', '#fff', '#E3E6EC')}</button>`;
+  const list = a => a.length ? `<div class="card" style="gap:0;padding:4px 16px">${a.map(itemHtml).join('<div class="divider"></div>')}</div>` : '<p class="p13 sub">Nothing here.</p>';
+  return `${status()}${header('Shield activity', 'go:home')}<div class="content" style="gap:14px">
+<div class="hrow" style="gap:8px">${['All', 'Waiting', 'Accepted', 'Returned'].map(fchip).join('')}</div>
+<div class="caps">TODAY</div>${list(t)}
+<div class="caps">YESTERDAY</div>${list(y)}
+<button class="hrow" data-act="toast:All records exported as one PDF (demo)." style="gap:12px;padding:14px 16px;border-radius:16px;background:#E8EFFC;text-align:left">${ic('doc', 22, 'accent')}<div><div class="s15" style="color:#1F5FD6">Export all records (PDF)</div><div class="p13 sub">Share with your bank or police if they ask.</div></div></button>
+</div>`;
+};
+
+SCREENS.hold = () => `${status()}${header('Account help', 'go:home')}<div class="content" style="gap:14px">
+<div class="card" style="background:#FDECEA;border:none;gap:8px"><div class="hrow" style="gap:10px">${ic('alert', 22, 'bad')}<span class="s17" style="color:#B42318">Your bank put ₹1,000 on hold</span></div>
+<p class="p14">It is linked to a cyber-fraud complaint about one payment you received on 2 Nov. The rest of your money is still yours to use.</p></div>
+<div class="card" style="gap:0">${rows([['Amount on hold', '₹1,000', 'bad'], ['Rest of your balance', 'Usable', 'good'], ['Complaint ID', '3120••••••'], ['Raised by', 'Cyber police station'], ['Your record for this payment', 'Ready', 'accent']])}</div>
+<div class="caps">YOUR RIGHTS</div>
+<div class="card" style="gap:10px"><p class="p14">•&nbsp;&nbsp;Under the Home Ministry’s January 2026 procedure, only the disputed amount should be held, not your whole account.</p><p class="p14">•&nbsp;&nbsp;${S.hold === 'sent' ? '<b style="color:#1E7F55">Request sent to your bank with your good-faith record attached.</b>' : 'We’ve drafted a request to your bank with your good-faith record attached.'}</p><p class="p12 sub">Not legal advice. For fraud help call 1930.</p></div>
+</div><div class="actions">${btn('Call bank', 'secondary', 'toast:Calling your bank’s helpline (demo).')}${S.hold === 'sent' ? btn('Request sent ✓', 'primary', 'go:home') : btn('Send request', 'primary', 'holdsend')}</div>`;
+
+/* ---------- side panel content ---------- */
+const META = {
+  onboard: ['01', 'Onboarding', 'Introduces Receive Shield the first time a user opens it, and gets them to switch it on in one tap.', 'Tap <b>Turn on</b> to set your rules, or <b>Not now</b> to go to the app home.', ['One screen, no tutorial carousel.', 'Lead with control, not fear.', 'Nothing is switched on without the user tapping Turn on.']],
+  settings: ['02', 'Settings & rules', 'Lets the receiver decide which incoming payments need their OK, or turn the checks off with auto-deposit.', 'Tap a <b>rule value</b> to change it (try ₹5,000, then run the ₹4,500 scenario). Switch on <b>Auto-deposit</b> to see the risk check.', ['Safe defaults: known payers go through, strangers above ₹2,000 wait.', 'The risky option is marked in red and needs a separate confirmation.', '₹2,000 and 30 minutes are assumptions to test with users.']],
+  autorisk: ['03', 'Auto-deposit: risk check', 'Lets users who want instant deposits skip Receive Shield, but only after they read and accept the risk.', '<b>Turn on auto-deposit</b> stays locked until you tick the box. Or tap <b>Keep Receive Shield on</b>.', ['The safe choice gets the visual weight.', 'Risks are written as outcomes, not jargon.', 'Auto-deposit can be switched off at any time from Settings.']],
+  notify: ['04', 'Held-payment notification', 'Tells the receiver a payment is waiting and lets them act straight from the lock screen.', 'Tap <b>Review</b> to check the payer, or <b>Return</b> to send the money back. With auto-deposit on, this alert changes: the money has already landed.', ['No risk labels on the lock screen: anyone nearby could read them.', 'The default outcome is always stated.', 'Users with auto-deposit on never see this alert.']],
+  review: ['05', 'Review incoming payment', 'The core decision: accept or return a payment before it enters the account.', 'Type what the payment is for, tap <b>Attach</b>, then <b>Accept</b> or <b>Return</b>. The countdown is live.', ['Facts only: no fraud score in version 1, since sharing payer risk data needs NPCI and DoT approval.', 'Accept and Return are equal, so neither is a reflex tap.', 'The note is optional; time and UPI reference are always saved.']],
+  accepted: ['06', 'Payment accepted', 'Confirms the money has arrived and saves a good-faith record of what it was for.', 'Your note and attachment appear in the record. Tap <b>Done</b> to see it in your activity.', ['The record is created automatically, even without a note.', 'Plain words: received, record saved.', 'Downloads as a PDF to share with a bank or police.']],
+  returned: ['07', 'Payment returned', 'Reassures the receiver that the money never entered their account.', 'Tap <b>Done</b> to see the returned payment in your activity.', ['“I don’t know this payer” is the default reason.', 'The payer gets a neutral message, to avoid confrontation.', 'Returned payments stay in Activity as proof.']],
+  payer: ['08', 'Payer: waiting for acceptance', 'Shows the payer’s side, so a held payment does not look like a failed one.', 'This is the payer’s phone. Tap <b>Cancel payment</b> to release the hold.', ['“Reserved, not debited” avoids the “my money is gone” panic.', 'Reuses UPI’s block-then-debit pattern; a P2P version needs NPCI approval.', 'Skipped entirely when the receiver uses auto-deposit.']],
+  qr: ['09', 'Shop QR: pre-approved', 'Keeps payments at a shop counter as fast as today.', 'Tap the <b>QR</b> to simulate a customer paying. Switch pre-approval off and tap again to compare.', ['No extra tap at a busy counter.', 'Only fixed-amount QRs are pre-approved; open-amount QRs follow the rules.', 'Shops can choose auto-deposit instead, at their own risk.']],
+  activity: ['10', 'Activity & records', 'One place for every waiting, accepted and returned payment, and every good-faith record.', 'Use the <b>filters</b>. Tap a <b>Waiting</b> payment to review it.', ['One place for proof instead of screenshots.', 'Returned and auto-deposited payments are labelled.', 'Waiting payments always come first.']],
+  hold: ['11', 'Account hold help', 'Guides the user if a hold still happens, for example on money received through auto-deposit.', 'Tap <b>Send request</b> to send the pre-filled request to your bank.', ['Calm tone: held, not lost.', 'Explains rights but gives no legal advice.', 'The record is attached automatically.']],
+  home: ['', 'App home', 'A stand-in for the UPI app’s home screen (not one of the 11 designed screens), so you can start each scenario.', 'Pick a <b>scenario</b>, or open Receive Shield, Shop QR or your activity.', ['The shield status on the balance card shows at a glance whether checks are on.']],
+};
+const ORDER = ['onboard', 'settings', 'autorisk', 'notify', 'review', 'accepted', 'returned', 'payer', 'qr', 'activity', 'hold'];
+
+/* ---------- render ---------- */
+const phone = document.getElementById('phone');
+function render(anim = true) {
+  const html = SCREENS[S.screen]();
+  phone.innerHTML = `<div class="screen" style="${anim ? '' : 'animation:none'}">${html}${S.toast ? `<div class="toast">${esc(S.toast)}</div>` : ''}</div>`;
+  const inp = phone.querySelector('#purpose');
+  if (inp) inp.addEventListener('input', e => { S.purpose = e.target.value; });
+  const m = META[S.screen];
+  document.getElementById('info').innerHTML = `<div class="over">${m[0] ? 'SCREEN ' + m[0] + ' OF 11' : 'NOT ONE OF THE 11 SCREENS'}</div><div class="ptitle">${m[1]}</div><div class="purpose">${m[2]}</div><div class="try"><b>Try this:</b> ${m[3]}</div><div class="ux">${m[4].map(u => `<div>${u}</div>`).join('')}</div>`;
+  document.getElementById('jump').innerHTML = ORDER.map(k => `<button data-jump="${k}" class="${k === S.screen ? 'on' : ''}"><span class="n">${META[k][0]}</span>${META[k][1]}</button>`).join('') + `<button data-jump="home" class="wide ${S.screen === 'home' ? 'on' : ''}"><span class="n">·</span>App home (scenarios)</button>`;
+  document.getElementById('state').innerHTML = `<span class="pill ${S.shield ? 'on' : ''}">Shield ${S.shield ? 'on' : 'off'}</span><span class="pill ${S.auto ? 'risk' : ''}">Auto-deposit ${S.auto ? 'on' : 'off'}</span><span class="pill">Ask above ${inr(S.threshold)}</span><span class="pill">Return after ${S.timeout} min</span>`;
+  fit();
+}
+function go(screen) { S.screen = screen; S.toast = null; render(); S.fresh = null; }
+let toastT;
+function toast(msg) { S.toast = msg; render(false); clearTimeout(toastT); toastT = setTimeout(() => { S.toast = null; const t = phone.querySelector('.toast'); if (t) t.remove(); }, 2600); }
+
+function addToday(rec) {
+  S.today = S.today.filter(r => r.id !== rec.id);
+  S.today.unshift(rec);
+  S.fresh = rec.id;
+}
+function startScenario(payer) {
+  S.payer = payer; S.purpose = ''; S.attach = false;
+  S.deadline = Date.now() + S.timeout * 60000 - 1000;
+}
+function cycle(arr, v) { return arr[(arr.indexOf(v) + 1) % arr.length]; }
+
+phone.addEventListener('click', e => {
+  const el = e.target.closest('[data-act]');
+  if (!el || el.disabled) {
+    if (e.target.closest('input,label')) return;
+    phone.classList.remove('hint'); void phone.offsetWidth; phone.classList.add('hint');
+    setTimeout(() => phone.classList.remove('hint'), 900);
+    return;
+  }
+  const [a, arg] = [el.dataset.act.split(':')[0], el.dataset.act.slice(el.dataset.act.indexOf(':') + 1)];
+  const p = S.payer;
+  switch (a) {
+    case 'go': return go(arg);
+    case 'toast': return toast(arg);
+    case 'turnon': S.shield = true; return go('settings');
+    case 'notnow': S.shield = false; return go('home');
+    case 'shield': S.shield = !S.shield; if (S.shield && S.auto) S.auto = false; return render(false);
+    case 'auto': if (S.auto) { S.auto = false; toast('Auto-deposit is off. Receive Shield checks are back on.'); return; } S.ack = false; return go('autorisk');
+    case 'cyc':
+      if (arg === 'thresh') S.threshold = cycle(THRESH, S.threshold);
+      if (arg === 'timeout') S.timeout = cycle(TIMEOUT, S.timeout);
+      if (arg === 'contacts') S.contactsAuto = !S.contactsAuto;
+      if (arg === 'risk') S.highRisk = !S.highRisk;
+      if (arg === 'qr') S.qrAuto = !S.qrAuto;
+      return render(false);
+    case 'ack': S.ack = !S.ack; return render(false);
+    case 'attach': S.attach = !S.attach; return render(false);
+    case 'keepon': S.auto = false; S.shield = true; return go('settings');
+    case 'autoon': S.auto = true; S.shield = true; go('settings'); return toast('Auto-deposit is on. Every payment now lands without a check.');
+    case 'scenario': startScenario(PAYERS.rahul); return go('notify');
+    case 'landed': {
+      const why = S.auto ? 'Auto-deposited · no check' : !S.shield ? 'Shield off · no check' : `Below ${inr(S.threshold)} · auto-accepted`;
+      addToday({id:p.id, ini:p.ini, abg:'#EEF0F3', afg:'#5B6475', name:p.name, sub:why, amt:p.amount, st:S.auto || !S.shield ? 'Auto-deposited' : 'Accepted'});
+      S.filter = 'All'; return go('activity');
+    }
+    case 'accept':
+      addToday({id:p.id, ini:p.ini, abg:'#E8EFFC', afg:'#1F5FD6', name:p.name, sub:(S.purpose ? S.purpose : 'Accepted') + ' · record saved', amt:p.amount, st:'Accepted'});
+      S.filter = 'All'; return go('accepted');
+    case 'return':
+      addToday({id:p.id, ini:p.ini, abg:'#FDECEA', afg:'#B42318', name:p.name, sub:'Returned · never entered your account', amt:p.amount, st:'Returned'});
+      S.filter = 'All'; return go('returned');
+    case 'reviewitem': startScenario(PAYERS[arg] || PAYERS.rahul); return go('review');
+    case 'filter': S.filter = arg; return render(false);
+    case 'paycancel': S.payerCancelled = true; return render(false);
+    case 'qrpre': S.qrPre = !S.qrPre; return render(false);
+    case 'qrpay': {
+      const names = ['Arjun R.', 'Meena K.', 'Sahil T.', 'Divya N.', 'Karan P.'];
+      const n = names[S.qrPays.length % names.length];
+      S.qrPays.unshift({name:n, ok:S.qrPre}); S.qrPays = S.qrPays.slice(0, 4); S.fresh = 'qr';
+      render(false); S.fresh = null;
+      return toast(S.qrPre ? `₹350 from ${n} landed instantly. No extra step at the counter.` : `₹350 from ${n} is waiting for your OK, because pre-approval is off.`);
+    }
+    case 'holdsend': S.hold = 'sent'; render(false); return toast('Request sent to your bank with your good-faith record attached (demo).');
+  }
+});
+document.getElementById('jump').addEventListener('click', e => {
+  const b = e.target.closest('[data-jump]'); if (!b) return;
+  const k = b.dataset.jump;
+  if (k === 'notify' || k === 'review') { if (S.screen !== 'notify' && S.screen !== 'review') startScenario(PAYERS.rahul); if (!S.shield && !S.auto) S.shield = true; }
+  if (k === 'payer' && S.payerCancelled) { S.payerCancelled = false; S.payerDeadline = Date.now() + 28 * 60000; }
+  if (k === 'autorisk') S.ack = false;
+  go(k);
+});
+document.getElementById('restart').addEventListener('click', () => { S = fresh(); render(); });
+
+/* live countdowns */
+setInterval(() => {
+  phone.querySelectorAll('[data-tick]').forEach(el => {
+    el.textContent = mmss((el.dataset.tick === 'payer' ? S.payerDeadline : S.deadline) - Date.now());
+  });
+}, 1000);
+
+/* scale the phone to fit the window */
+const stage = document.getElementById('stage');
+function fit() {
+  const narrow = window.innerWidth <= 920;
+  const availH = narrow ? 2000 : window.innerHeight - 60 - 56;
+  const availW = Math.min(window.innerWidth - 48, narrow ? window.innerWidth - 48 : 9999);
+  const s = Math.max(.5, Math.min(1, availH / (844 + 20), availW / (390 + 20)));
+  phone.style.transform = `translate(${10 * s}px,${10 * s}px) scale(${s})`;
+  stage.style.width = (390 + 20) * s + 'px';
+  stage.style.height = (844 + 20) * s + 'px';
+}
+window.addEventListener('resize', fit);
+render();
+</script>
+</body>
+</html>
